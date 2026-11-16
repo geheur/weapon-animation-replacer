@@ -58,7 +58,7 @@ public class Constants
 	{
 		List<Integer> variations = new ArrayList<>(ItemVariationMapping.getVariations(ItemVariationMapping.map(itemId)));
 		// check the base id first, some things have different animations for different items in the variation group, such as obligator.
-		variations.remove(itemId);
+		variations.remove((Integer) itemId);
 		variations.add(0, itemId);
 		for (Integer id : variations)
 		{
