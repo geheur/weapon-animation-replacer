@@ -13,7 +13,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class AnimationSet implements Comparable<AnimationSet> {
 	public final String name;
 	public final int[] animations;
@@ -30,6 +32,7 @@ public class AnimationSet implements Comparable<AnimationSet> {
 		SLASH2_GFX(AnimationType.ATTACK_SLASH2.ordinal()),
 		CRUSH2_GFX(AnimationType.ATTACK_CRUSH2.ordinal());
 		// TODO add ATTACK_GFX
+		// If you add anything, remember to account for arrays shorter than gfxslots.values.length!
 
 		final int animationSetOrdinal;
 
@@ -72,9 +75,12 @@ public class AnimationSet implements Comparable<AnimationSet> {
 		this.name = name;
 		this.doNotReplace = doNotReplace;
 		assert animations.length == AnimationType.values().length;
-		this.animations = animations;
-		this.gfx = gfx;
-		this.gfxHeight = gfxHeight;
+
+		// extend arrays to avoid NPEs.
+		this.animations = Constants.extendArray(animations, AnimationType.values().length, -1);
+		this.gfx = Constants.extendArray(gfx, GfxSlots.values().length, -1);
+		this.gfxHeight = Constants.extendArray(gfxHeight, GfxSlots.values().length, -1);
+
 		this.custom = custom;
 	}
 

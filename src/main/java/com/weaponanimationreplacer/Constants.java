@@ -147,6 +147,18 @@ public class Constants
 		return projectilesById;
 	}
 
+	static int[] extendArray(int[] arr, int length, int defaultValue) {
+		int[] arr2 = new int[length];
+		int i = 0;
+		for (; i < arr.length; i++) {
+			arr2[i] = arr[i];
+		}
+		for (; i < arr2.length; i++) {
+			arr2[i] = defaultValue;
+		}
+		return arr2;
+	}
+
 	static final class Data
 	{
 		int version;

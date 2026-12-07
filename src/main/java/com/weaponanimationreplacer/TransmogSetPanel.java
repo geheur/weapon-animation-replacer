@@ -765,7 +765,7 @@ class TransmogSetPanel extends JPanel
 					animationReplacement.auto = -1;
 					plugin.handleTransmogSetChange();
 
-					plugin.demoAnimation(animationReplacement.animationSet.getAnimation(animationReplacement.animationtypeReplacement));
+					plugin.demoAnimation(animationReplacement.animationSet, animationReplacement.animationtypeReplacement);
 				});
 			});
 			row3.add(attackToUse);

@@ -72,6 +72,7 @@ import net.runelite.api.WorldView;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.AnimationChanged;
+import net.runelite.api.events.AreaSoundEffectPlayed;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameStateChanged;
@@ -952,6 +953,24 @@ public class WeaponAnimationReplacerPlugin extends Plugin {
 	}
 
 	@Subscribe
+	public void onAreaSoundEffectPlayed(AreaSoundEffectPlayed soundEffectPlayed) {
+//		System.out.println("areasoundeffect " + soundEffectPlayed + " " + (soundEffectPlayed.getSource() != null ? soundEffectPlayed.getSource().getName() : "nnnull"));
+		int sound = soundEffectPlayed.getSoundId();
+		for (SoundSwap soundSwap : soundSwaps)
+		{
+			if (soundSwap.toReplace == sound)
+			{
+				log.debug("Found area sound to place, replacing with: "+soundSwap.toReplaceWith);
+				clientThread.invokeLater(() -> {
+					client.playSoundEffect(soundSwap.toReplaceWith, soundEffectPlayed.getSceneX(), soundEffectPlayed.getSceneY(), soundEffectPlayed.getRange(), soundEffectPlayed.getDelay());
+				});
+				soundEffectPlayed.consume();
+				return;
+			}
+		}
+	}
+
+	@Subscribe
 	public void onClientTick(ClientTick event)
 	{
 		for (PlayerData data : playerData.values())
@@ -1609,12 +1628,18 @@ public class WeaponAnimationReplacerPlugin extends Plugin {
 		}
 	}
 
-	public void demoAnimation(Integer animation) {
+	public void demoAnimation(AnimationSet animationSet, AnimationType animationType) {
 		Player player = client.getLocalPlayer();
 		if (player != null)
 		{
-			player.setAnimation(animation);
+			player.setAnimation(animationSet.getAnimation(animationType));
 			player.setAnimationFrame(0);
+			Integer gfx = animationSet.getGraphic(animationType);
+			if (gfx != null && gfx != -1) {
+				Integer gfxHeight = animationSet.getGraphicHeight(animationType);
+				player.setGraphic(gfx);
+				player.setGraphicHeight(gfxHeight);
+			}
 			PlayerData data = getData(client.getLocalPlayer());
 			if (data.currentScytheGraphicEffect != null) doScytheSwing(data);
 		}
