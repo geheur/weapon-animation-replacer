@@ -879,24 +879,25 @@ public class WeaponAnimationReplacerPlugin extends Plugin {
 		updateAnimations(data);
     }
 
-    public void deleteTransmogSet(int index) {
-		transmogSets.remove(index);
+    public void deleteTransmogSet(TransmogSet set) {
+		transmogSets.remove(set);
 		handleTransmogSetChange();
-		SwingUtilities.invokeLater(pluginPanel::rebuild);
 	}
 
-    public void addNewTransmogSet(int index) {
-        transmogSets.add(index, TransmogSet.createTemplate());
+    public TransmogSet addNewTransmogSet() {
+		TransmogSet transmogSet = TransmogSet.createTemplate();
+		transmogSets.add(0, transmogSet);
         saveTransmogSets();
-		SwingUtilities.invokeLater(pluginPanel::rebuild);
+		return transmogSet;
 	}
 
-    public void moveTransmogSet(int index, boolean up) {
-        if ((!up && index == transmogSets.size() - 1) || (up && index == 0)) return;
-        TransmogSet swap = transmogSets.remove(index);
-        transmogSets.add(index + (up ? -1 : 1), swap);
+    public void moveTransmogSet(TransmogSet toMove, TransmogSet destination) {
+		int destinationIndex = transmogSets.indexOf(destination);
+		if (destinationIndex == -1) return;
+		boolean removed = transmogSets.remove(toMove);
+		if (!removed) return;
+        transmogSets.add(destinationIndex, toMove);
         handleTransmogSetChange();
-        SwingUtilities.invokeLater(pluginPanel::rebuild);
     }
 
     private List<TransmogSet> getDefaultTransmogSets() {

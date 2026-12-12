@@ -604,12 +604,12 @@ class TransmogSetPanel extends JPanel
 			if (updown) {
 				rightSide.add(new IconLabelButton(MOVE_RULE_UP_ICON, MOVE_RULE_UP_ICON_HOVER, () -> {
 					plugin.clientThread.invokeLater(() -> {
-						plugin.moveTransmogSet(index, true);
+						pluginPanel.moveTransmogSetUp(transmogSet);
 					});
 				}, "Move up in list and priority"));
 				rightSide.add(new IconLabelButton(MOVE_RULE_DOWN_ICON, MOVE_RULE_DOWN_ICON_HOVER, () -> {
 					plugin.clientThread.invokeLater(() -> {
-						plugin.moveTransmogSet(index, false);
+						pluginPanel.moveTransmogSetDown(transmogSet);
 					});
 				}, "Move down in list and priority"));
 			}
@@ -661,6 +661,7 @@ class TransmogSetPanel extends JPanel
 
 		if (animationReplacement.auto != -1) {
 			JPanel p = new JPanel();
+			p.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 			p.setLayout(new BoxLayout(p, BoxLayout.X_AXIS));
 			JLabel autoLabel = new JLabel("(auto-generated animation swap)");
 			p.add(autoLabel);
@@ -817,9 +818,11 @@ class TransmogSetPanel extends JPanel
 		String name = as == null ? "custom" : as.name;
 
 		JPanel panel = new JPanel();
+		panel.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 
 		JPanel row = new JPanel();
+		row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		row.setLayout(new BoxLayout(row, BoxLayout.X_AXIS));
 		JLabel label = new JLabel("Name");
 		row.add(label);
@@ -1325,6 +1328,7 @@ class TransmogSetPanel extends JPanel
 	private void createProjectileEditPanelRow(String labelName, ChangeListener cl, int initialValue, JPanel panel, int defaultValue, int min, int max)
 	{
 		JPanel row = new JPanel();
+		row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		row.setLayout(new BoxLayout(row, BoxLayout.X_AXIS));
 		JLabel label = new JLabel(labelName);
 		row.add(label);
@@ -1751,13 +1755,11 @@ class TransmogSetPanel extends JPanel
 			if (delete != JOptionPane.YES_OPTION) return;
 
 			plugin.clientThread.invokeLater(() -> {
-				plugin.deleteTransmogSet(index);
+				pluginPanel.deleteTransmogSet(transmogSet);
 			});
-		}, () -> {
-			plugin.clientThread.invokeLater(() -> {
-				plugin.addNewTransmogSet(index + 1);
-			});
-		}, (b) -> {
+		},
+		null,
+		(b) -> {
 			plugin.clientThread.invokeLater(() -> {
 				transmogSet.setEnabled(b);
 				plugin.handleTransmogSetChange();

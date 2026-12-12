@@ -5,16 +5,25 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import lombok.Getter;
 import net.runelite.client.plugins.screenmarkers.ScreenMarkerPlugin;
 import net.runelite.client.ui.ColorScheme;
@@ -80,6 +89,10 @@ public class WeaponAnimationReplacerPluginPanel extends PluginPanel {
         partyUpdatePanel.setLayout(new BoxLayout(partyUpdatePanel, BoxLayout.Y_AXIS));
 		northPanel.add(partyUpdatePanel, BorderLayout.NORTH);
 
+		searchPanel = new JPanel();
+		searchPanel.setLayout(new BoxLayout(searchPanel, BoxLayout.X_AXIS));
+		northPanel.add(searchPanel, BorderLayout.SOUTH);
+
 		JPanel centerPanel = new JPanel(new BorderLayout());
         centerPanel.setBackground(ColorScheme.DARK_GRAY_COLOR);
 
@@ -103,7 +116,7 @@ public class WeaponAnimationReplacerPluginPanel extends PluginPanel {
             @Override
             public void mousePressed(MouseEvent mouseEvent)
             {
-                plugin.addNewTransmogSet(0);
+                addNewTransmogSet();
             }
 
             @Override
@@ -135,47 +148,103 @@ public class WeaponAnimationReplacerPluginPanel extends PluginPanel {
 		}
 	}
 
+	String search = "";
 	JPanel partyUpdatePanel;
 	JButton partyUpdateButton;
-    public void rebuild()
+	JPanel searchPanel;
+	volatile List<TransmogSet> searchFilteredSets = new ArrayList<>();
+	volatile String searchFilteredSetsSearchString = null; // the string which `searchFilteredSets` corresponds to.
+	public void rebuild()
+	{
+		rebuild(false);
+	}
+	public void rebuild(boolean onlyTransmogSets)
     {
         GridBagConstraints constraints = new GridBagConstraints();
         constraints.fill = GridBagConstraints.HORIZONTAL;
         constraints.weightx = 1;
-        constraints.gridx = 0;
+		constraints.weighty = 1;
+		constraints.gridx = 0;
         constraints.gridy = 0;
 
         markerView.removeAll();
 
-        partyUpdateButton = null;
-		partyUpdatePanel.removeAll();
-		if (plugin.partyInterface.partyService.isInParty()) {
-			partyUpdatePanel.add(new JLabel("In party"));
-			partyUpdateButton = new JButton("Update transmog");
-			updatePartyButton();
-			partyUpdateButton.addActionListener(e -> {
-				plugin.partyInterface.sendTransmog();
+        if (!onlyTransmogSets) {
+			partyUpdateButton = null;
+			partyUpdatePanel.removeAll();
+			if (plugin.partyInterface.partyService.isInParty())
+			{
+				partyUpdatePanel.add(new JLabel("In party"));
+				partyUpdateButton = new JButton("Update transmog");
+				updatePartyButton();
+				partyUpdateButton.addActionListener(e -> {
+					plugin.partyInterface.sendTransmog();
+				});
+				partyUpdatePanel.add(partyUpdateButton);
+				constraints.gridy++;
+			}
+
+			searchPanel.removeAll();
+			JTextField searchField = new JTextField(search);
+			JButton searchButton = new JButton("Search");
+			searchField.getDocument().addDocumentListener(new DocumentListener()
+			{
+				@Override public void insertUpdate(DocumentEvent e) {
+					searchButton.setEnabled(!searchField.getText().equals(searchFilteredSetsSearchString));
+				}
+				@Override public void removeUpdate(DocumentEvent e) {
+					searchButton.setEnabled(!searchField.getText().equals(searchFilteredSetsSearchString));
+				}
+				@Override public void changedUpdate(DocumentEvent e) { }
 			});
-			partyUpdatePanel.add(partyUpdateButton);
+			ActionListener searchActionListener = e -> {
+				search = searchField.getText();
+				if ("".equals(search))
+				{
+					searchFilteredSetsSearchString = search;
+					searchFilteredSets = new ArrayList<>();
+					rebuild(true);
+				}
+				else
+				{
+					plugin.clientThread.invoke(() -> {
+						searchFilteredSets = plugin.getTransmogSets().stream().filter(ts -> ts.stringSearch(search, plugin.itemManager)).collect(Collectors.toList());
+						searchFilteredSetsSearchString = search;
+						SwingUtilities.invokeLater(() -> rebuild(true));
+					});
+				}
+			};
+			searchButton.addActionListener(searchActionListener);
+			searchField.addActionListener(searchActionListener);
+			searchPanel.add(searchField);
+			searchPanel.add(searchButton);
+		}
+
+		List<TransmogSet> transmogSets = plugin.getTransmogSets();
+		boolean inSearchMode = isInSearchMode();
+		if (inSearchMode) {
+			transmogSets = searchFilteredSets;
+		}
+		for (TransmogSet transmogSet : transmogSets)
+		{
+			markerView.add(new TransmogSetPanel(plugin, transmogSet, this, -1), constraints);
+			constraints.gridy++;
+
+			markerView.add(Box.createRigidArea(new Dimension(0, 10)), constraints);
 			constraints.gridy++;
 		}
 
-		int index = 0;
-		for (TransmogSet transmogSet : plugin.getTransmogSets())
-        {
-            markerView.add(new TransmogSetPanel(plugin, transmogSet, this, index++), constraints);
-            constraints.gridy++;
+		if (inSearchMode) {
+			markerView.add(new JLabel((plugin.getTransmogSets().size() - transmogSets.size()) + " transmog sets omitted from search"), constraints);
+			constraints.gridy++;
+		} else {
+			boolean empty = constraints.gridy == 0;
+			noMarkersPanel.setVisible(empty);
+			title.setVisible(!empty);
 
-            markerView.add(Box.createRigidArea(new Dimension(0, 10)), constraints);
-            constraints.gridy++;
-        }
-
-        boolean empty = constraints.gridy == 0;
-        noMarkersPanel.setVisible(empty);
-        title.setVisible(!empty);
-
-        markerView.add(noMarkersPanel, constraints);
-        constraints.gridy++;
+			markerView.add(noMarkersPanel, constraints);
+			constraints.gridy++;
+		}
 
 //        markerView.add(creationPanel, constraints);
 //        constraints.gridy++;
@@ -184,10 +253,50 @@ public class WeaponAnimationReplacerPluginPanel extends PluginPanel {
         revalidate();
     }
 
-    public void deleteNewRule(int index) {
+	private boolean isInSearchMode()
+	{
+		return searchFilteredSetsSearchString != null && !"".equals(searchFilteredSetsSearchString) && Objects.equals(searchFilteredSetsSearchString, search);
+	}
 
-    }
+	public void moveTransmogSetUp(TransmogSet transmogSet) {
+		moveTransmogSet(transmogSet, true);
+	}
 
-    public void addNewRule(int index) {
-    }
+	public void moveTransmogSetDown(TransmogSet transmogSet) {
+		moveTransmogSet(transmogSet, false);
+	}
+
+	private void moveTransmogSet(TransmogSet transmogSet, boolean up) {
+		List<TransmogSet> sets = !searchFilteredSets.isEmpty() ? searchFilteredSets : new ArrayList<>(plugin.getTransmogSets());
+		int index = sets.indexOf(transmogSet);
+		int destinationIndex;
+		if (up) {
+			if (index == 0) return;
+			destinationIndex = index - 1;
+		} else { // down
+			if (index == sets.size() - 1) return;
+			destinationIndex = index + 1;
+		}
+		TransmogSet ts = sets.get(destinationIndex);
+		TransmogSet toMove = sets.remove(index);
+		sets.add(destinationIndex, toMove);
+		plugin.moveTransmogSet(transmogSet, ts);
+		SwingUtilities.invokeLater(this::rebuild);
+	}
+
+	public void deleteTransmogSet(TransmogSet transmogSet)
+	{
+		plugin.deleteTransmogSet(transmogSet);
+		searchFilteredSets.remove(transmogSet);
+		SwingUtilities.invokeLater(this::rebuild);
+	}
+
+	public void addNewTransmogSet()
+	{
+		TransmogSet set = plugin.addNewTransmogSet();
+		if (isInSearchMode()) {
+			searchFilteredSets.add(0, set);
+		}
+		SwingUtilities.invokeLater(this::rebuild);
+	}
 }

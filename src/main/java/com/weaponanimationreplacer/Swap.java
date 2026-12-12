@@ -17,6 +17,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import net.runelite.api.EquipmentInventorySlot;
+import net.runelite.client.game.ItemManager;
 
 /**
  * Represents a set of:
@@ -341,6 +342,48 @@ public class Swap
 	public void addNewProjectileSwap()
 	{
 		projectileSwaps.add(ProjectileSwap.createTemplate());
+	}
+
+	public boolean stringSearch(String search, ItemManager itemManager)
+	{
+		search = search.toLowerCase();
+		for (Integer itemId : itemRestrictions)
+		{
+			if (itemManager.getItemComposition(itemId).getMembersName().toLowerCase().contains(search)) return true;
+		}
+		for (Integer itemId : modelSwaps)
+		{
+			if (itemManager.getItemComposition(itemId).getMembersName().toLowerCase().contains(search)) return true;
+		}
+		if (!animationReplacements.isEmpty() && "animations".contains(search)) return true;
+		for (AnimationReplacement animationReplacement : animationReplacements)
+		{
+			if (animationReplacement.animationSet.name.toLowerCase().contains(search)) return true;
+			if (animationReplacement.getAnimationtypeToReplace().name().toLowerCase().contains(search)) return true;
+			if (animationReplacement.getAnimationtypeToReplace() != AnimationType.ATTACK) {
+				for (AnimationType child : animationReplacement.getAnimationtypeToReplace().children)
+				{
+					if (child.name().toLowerCase().contains(search)) return true;
+				}
+			}
+			if (animationReplacement.getAnimationtypeReplacement() != null && animationReplacement.getAnimationtypeReplacement().name().toLowerCase().contains(search)) return true;
+		}
+		for (ProjectileSwap projectileSwap : projectileSwaps)
+		{
+			ProjectileCast ps = projectileSwap.getToReplace();
+			if (ps != null) {
+				if (ps.name != null && ps.name.toLowerCase().contains(search)) return true;
+			}
+			ps = projectileSwap.getToReplaceWith();
+			if (ps != null) {
+				if (ps.name != null && ps.name.toLowerCase().contains(search)) return true;
+			}
+		}
+		for (GraphicEffect graphicEffect : graphicEffects)
+		{
+			if (graphicEffect.type.name().toLowerCase().contains(search)) return true;
+		}
+		return false;
 	}
 
 	@Data

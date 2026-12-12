@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import lombok.Getter;
 import lombok.Setter;
+import net.runelite.client.game.ItemManager;
 
 public class TransmogSet
 {
@@ -86,5 +87,17 @@ public class TransmogSet
 	public int hashCode()
 	{
 		return Objects.hash(name, enabled, minimized, swaps);
+	}
+
+	public boolean stringSearch(String search, ItemManager itemManager)
+	{
+		search = search.toLowerCase();
+		if (name.contains(search)) return true;
+		if (enabled && ("enabled".contains(search) || "visible".contains(search))) return true;
+		if (!enabled && ("hidden".contains(search) || "disabled".contains(search))) return true;
+		for (Swap swap : swaps) {
+			if (swap.stringSearch(search, itemManager)) return true;
+		}
+		return false;
 	}
 }
